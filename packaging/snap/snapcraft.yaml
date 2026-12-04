@@ -1,0 +1,58 @@
+# Portlight from the Snap Store (28/11/2026): the app, strict, from its own .deb (scripts/package-deb.sh) with the
+# same files, so the snap is the tested app. scripts/package-snap.sh fills in the version and packs it.
+# Not in it: our updater (the Store updates snaps) and the agent (a system service, not a strict snap).
+# Claude: the app writes Portlight into Claude's settings with the user's permission (claude-config); without
+# that plug (package-snap.sh --no-claude-apps) the rest is the same and Claude is added by hand.
+name: portlight
+base: core26
+version: '@VERSION@'
+title: Portlight
+summary: Remote desktop with Tailscale built in
+description: |
+  See and use your computers from anywhere: every screen, the mouse, the
+  keyboard and the clipboard. Tailscale is built in, so there is no server to
+  run and no ports to open. The computers you reach run the Portlight agent.
+
+  Claude can work on your computers through Portlight too: look at their
+  screens, click and type, run commands and move files, as each computer's
+  switches allow, with your approval when you want it.
+website: https://themechanic.store
+contact: support@themechanic.store
+icon: portlight.png
+grade: stable
+confinement: strict
+
+plugs:
+  # Claude Code's and the Claude app's settings, where Settings → Claude → Connect adds Portlight.
+  claude-config:
+    interface: personal-files
+    write:
+      - $HOME/.claude.json
+      - $HOME/.config/Claude
+
+apps:
+  portlight:
+    command: opt/portlight/portlight
+    extensions: [gnome]
+    common-id: store.themechanic.Portlight
+    desktop: usr/share/applications/store.themechanic.Portlight.desktop
+    plugs: [network, network-bind, home, audio-playback, audio-record, removable-media, claude-config]
+  # The bridge Claude starts (/snap/bin/portlight.mcp): it only talks to the app, through the app's socket in
+  # the snap's own runtime folder.
+  mcp:
+    command: opt/portlight/portlight-mcp
+
+parts:
+  portlight:
+    plugin: dump
+    source: portlight_@VERSION@_amd64.deb
+    source-type: deb
+    stage:
+      - opt/portlight
+      - -opt/portlight/portlight-update
+      - usr/share/applications
+      - usr/share/icons
+    override-prime: |
+      craftctl default
+      sed -i 's|^Icon=.*|Icon=${SNAP}/usr/share/icons/hicolor/256x256/apps/store.themechanic.Portlight.png|' \
+        usr/share/applications/store.themechanic.Portlight.desktop

@@ -1,0 +1,16 @@
+[package]
+name = "pl-update"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Portlight updates: the signed feed, downloads checked by SHA-256, installing them"
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+ring = "0.17.14"
+base64 = "0.22.1"
+# The same reqwest IronRDP already brings in, with TLS (rustls, ring) and the Mozilla roots built in: the same
+# trust on every system, Windows' own store not needed (it fetches its roots only when it meets one).
+reqwest = { version = "0.12.28", default-features = false, features = ["blocking", "rustls-tls-webpki-roots", "http2"] }

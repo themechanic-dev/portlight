@@ -1,0 +1,19 @@
+[Unit]
+Description=Portlight agent (remote access to this computer through your tailnet)
+After=network-online.target systemd-logind.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/portlight-agent
+Restart=always
+RestartSec=3
+# Root is needed for DRM/KMS capture and uinput (no permission dialog, works on
+# the lock and login screens). The agent only listens inside the tailnet.
+User=root
+StateDirectory=portlight-agent
+StateDirectoryMode=0700
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

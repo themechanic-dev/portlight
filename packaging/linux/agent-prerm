@@ -1,0 +1,10 @@
+#!/bin/sh
+# portlight-agent: stop the service when it is removed (an update keeps it going until the new one starts).
+# The computer stays in the tailnet (offline) unless "sudo portlight-agent sign-out" ran first.
+set -e
+
+if [ "$1" = "remove" ] && [ -d /run/systemd/system ]; then
+    systemctl disable --now portlight-agent.service >/dev/null 2>&1 || true
+fi
+
+exit 0

@@ -1,0 +1,15 @@
+# build output
+/target/
+/target-*/
+/out/
+**/build/
+**/.dart_tool/
+**/.flutter-plugins*
+**/ephemeral/
+*.so
+*.h.gen
+# never in the repo
+CLAUDE.md
+*.keystore
+*.jks
+__pycache__/

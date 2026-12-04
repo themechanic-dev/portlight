@@ -1,0 +1,30 @@
+[package]
+name = "pl-audio"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Portlight sound: the computer's sound to the app, the app's microphone to the computer"
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+# libopus itself, built from its sources into the program (measured 20/11/2026: the pure-Rust decoder of
+# mousiki gave 12.9 dB, libopus 30.9 dB).
+opus2 = { version = "0.4", default-features = false, features = ["backend-libopus", "bundled", "static"] }
+
+# Linux: the user's sound server over its own protocol (PulseAudio, or PipeWire's pipewire-pulse), in Rust:
+# no library of the system to need.
+[target.'cfg(target_os = "linux")'.dependencies]
+pulseaudio = "0.3.2"
+futures = "0.3"
+libc = "0.2"
+
+# Windows (WASAPI) and Android (AAudio).
+[target.'cfg(any(windows, target_os = "android"))'.dependencies]
+cpal = "0.18.2"
+
+# Windows: the sound thread with Windows' audio priority (MMCSS), so that it is never late for the card
+# (20/11/2026: 8 ms of silence about once a second without it, on VM 300).
+[target.'cfg(windows)'.dependencies]
+cpal = { version = "0.18.2", features = ["realtime"] }

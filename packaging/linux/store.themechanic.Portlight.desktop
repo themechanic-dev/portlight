@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Portlight
+GenericName=Remote Desktop
+Comment=See and use your computers from anywhere, through your tailnet
+Exec=portlight
+Icon=store.themechanic.Portlight
+Terminal=false
+Categories=Network;RemoteAccess;
+Keywords=remote;desktop;rdp;tailscale;screen;
+StartupWMClass=store.themechanic.Portlight
+StartupNotify=true

@@ -1,0 +1,16 @@
+[package]
+name = "pl-proto"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Types shared by the Portlight app and agent"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.154"
+# PNG pictures (Claude's screenshots, the computers' thumbnails), pure Rust: no system zlib (see png.rs).
+fdeflate = "0.3"
+crc32fast = "1"
+
+[dev-dependencies]
+miniz_oxide = "0.8"

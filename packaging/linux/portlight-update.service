@@ -1,0 +1,13 @@
+[Unit]
+Description=Portlight updater (puts new versions of the Portlight app in while it is closed)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/portlight/portlight-update
+# The state is read by the app (the line in its Settings): readable by everyone, written by root.
+StateDirectory=portlight-update
+StateDirectoryMode=0755
+Nice=10
+IOSchedulingClass=idle

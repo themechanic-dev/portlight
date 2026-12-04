@@ -1,0 +1,104 @@
+[package]
+name = "pl-agent"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Portlight agent: shares this computer's screens with the Portlight app over the tailnet"
+
+[dependencies]
+pl-proto = { path = "../pl-proto" }
+pl-tailnet = { path = "../pl-tailnet" }
+pl-audio = { path = "../pl-audio" }
+pl-update = { path = "../pl-update" }
+anyhow = "1"
+serde_json = "1.0.154"
+serde = { version = "1.0.229", features = ["derive"] }
+ironrdp-server = { version = "0.13", features = ["egfx", "helper"] }
+ironrdp-egfx = "0.3"
+ironrdp-dvc = "0.8"
+ironrdp-svc = "0.8"
+openh264 = "0.9"
+yuv = "0.8"
+rcgen = "0.14.10"
+async-trait = "0.1.92"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "net", "macros", "sync", "time", "signal", "io-util"] }
+rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+# The bridge (M11): Proxmox's API (the same reqwest the updater uses), its console's WebSocket over TLS, VNC's
+# sign-in (DES), and SHA for both.
+reqwest = { version = "0.12.28", default-features = false, features = ["blocking", "rustls-tls-webpki-roots", "http2"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+des = "0.9"
+ring = "0.17.14"
+base64 = "0.22"
+ironrdp-pdu = "0.9"
+ironrdp-cliprdr = "0.7"
+ironrdp-core = "0.2"
+qrcode = { version = "0.15", default-features = false }
+# The bridge's RDP client (M11, «Στη γέφυρα», 23/11/2026): the same IronRDP as the app's core, NLA (CredSSP)
+# with the computer's own user name and password, and its certificate's public key for it.
+ironrdp-connector = "0.10"
+ironrdp-session = "0.11"
+ironrdp-async = "0.10"
+ironrdp-tokio = "0.10"
+ironrdp-graphics = "0.9"
+x509-cert = { version = "0.2", default-features = false, features = ["std"] }
+# Its sound (his choice of 25/11/2026, «Και τα τρία»): RDP's sound channel, and the devices channel without devices
+# that Windows wants next to it.
+ironrdp-rdpsnd = "0.9"
+ironrdp-rdpdr = "0.7"
+
+# Linux: screens from DRM/KMS (and the graphics card through EGL/GL), input through uinput, the clipboard
+# through Mutter, commands and files with the user's rights.
+[target.'cfg(target_os = "linux")'.dependencies]
+drm = "0.15"
+# The card's own map of a buffer (DRM_IOCTL_MODE_MAP_DUMB), which drm 0.15 keeps for its own dumb buffers.
+drm-ffi = "0.9"
+evdev = "0.13"
+memmap2 = "0.9"
+khronos-egl = { version = "6.0.0", features = ["dynamic"] }
+glow = "0.18.0"
+zbus = "5"
+# The clipboard where GNOME's Mutter API is not (KDE Plasma, Sway and other Wayland desktops through the
+# data-control protocol, and X11), text only (28/11/2026).
+arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
+libc = "0.2"
+
+# Windows (M7): a service as SYSTEM, a helper in the user's session (DXGI, SendInput, the clipboard).
+[target.'cfg(windows)'.dependencies]
+windows-service = "0.8"
+libloading = "0.9"
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Threading",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_Environment",
+    "Win32_System_JobObjects",
+    "Win32_System_Pipes",
+    "Win32_System_Registry",
+    "Win32_System_Console",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Shutdown",
+    "Win32_System_IO",
+    "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Com",
+    "Win32_Storage_FileSystem",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
+] }
+

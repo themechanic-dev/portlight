@@ -1,0 +1,4 @@
+# Windows: the C runtime inside the programs (crt-static), so a clean Windows needs nothing more
+# (19/11/2026: the agent did not start on a clean Windows 11, VCRUNTIME140.dll missing).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

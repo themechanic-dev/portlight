@@ -1,0 +1,15 @@
+#!/bin/sh
+# portlight: the updater's timer on (new versions go in by themselves while the app is closed).
+set -e
+
+if [ "$1" = "configure" ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    systemctl enable --now portlight-update.timer >/dev/null 2>&1 || true
+    # Its first round now, as the Windows setup does (schtasks /Run): the timer's first round waits up to its
+    # RandomizedDelaySec (2 minutes), and until then Settings said "Automatic updates are not set up on this
+    # computer" (Ubuntu 22.04, 02/12/2026). --no-block: dpkg does not wait for it; a version it finds to put in
+    # waits for dpkg's lock (apt-get with DPkg::Lock::Timeout).
+    systemctl start --no-block portlight-update.service >/dev/null 2>&1 || true
+fi
+
+exit 0

@@ -1,0 +1,11 @@
+[package]
+name = "pl-tailnet"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Portlight's way into the tailnet: libpltsnet (Go tsnet), loaded at run time"
+
+[dependencies]
+anyhow = "1"
+libloading = "0.9"
+serde_json = "1.0.154"

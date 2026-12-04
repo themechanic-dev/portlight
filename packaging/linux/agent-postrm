@@ -1,0 +1,13 @@
+#!/bin/sh
+# portlight-agent: after removing. "purge" also forgets this computer's tailnet identity.
+set -e
+
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+fi
+
+if [ "$1" = "purge" ]; then
+    rm -rf /var/lib/portlight-agent
+fi
+
+exit 0

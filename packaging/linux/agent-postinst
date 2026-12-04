@@ -1,0 +1,18 @@
+#!/bin/sh
+# portlight-agent: start the service, and on a first install show the sign-in link and its QR code.
+set -e
+
+if [ "$1" = "configure" ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    systemctl enable portlight-agent.service >/dev/null 2>&1 || true
+    if [ -n "$2" ]; then
+        # An update: the new agent takes over; the computer stays in the tailnet.
+        systemctl restart portlight-agent.service || true
+        exit 0
+    fi
+    systemctl restart portlight-agent.service || true
+    # Waits up to 20 s for the agent to know: the link and QR code, or "already in your tailnet".
+    /usr/bin/portlight-agent sign-in || true
+fi
+
+exit 0

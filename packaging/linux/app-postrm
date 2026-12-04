@@ -1,0 +1,12 @@
+#!/bin/sh
+# portlight: after a removal, systemd forgets the units; a purge also takes the updater's state.
+set -e
+
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+fi
+if [ "$1" = "purge" ]; then
+    rm -rf /var/lib/portlight-update
+fi
+
+exit 0
