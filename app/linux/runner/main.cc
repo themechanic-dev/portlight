@@ -2,8 +2,11 @@
 #include <unistd.h>
 
 #include "my_application.h"
+#include "pl_gl.h"
 
 int main(int argc, char** argv) {
+  // Before any OpenGL: the window's picture is drawn from the right texture unit (pl_gl.cc).
+  pl_gl_draw_from_unit_zero();
   int status;
   {
     g_autoptr(MyApplication) app = my_application_new();

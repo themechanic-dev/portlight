@@ -64,6 +64,11 @@ fi
 mv -f "$ROOT/app/pubspec.lock.stable" "$ROOT/app/pubspec.lock"
 (cd "$ROOT/app" && flutter pub get >/dev/null)
 
+echo "== OpenGL: the test of the window's texture unit (ΓΝΩΣΤΑ-BUG 04/12/2026), run in a test VM: out/bin/pl-gl-test"
+# Built here, run there (OpenGL through Mesa, no window): never on the desktop.
+g++ -std=c++17 -O1 -Wall -Werror $PL_C_MAP -I"$ROOT/app/linux/runner" "$ROOT/app/linux/runner/pl_gl.cc" \
+  "$ROOT/app/linux/runner/pl_gl_test.cc" $(pkg-config --cflags --libs epoxy) -o "$ROOT/out/bin/pl-gl-test"
+
 echo "== glibc: weak symbols newer than $MAX_GLIBC lose their version (no loader warning on older systems)"
 python3 -I "$ROOT/scripts/glibc-weak-unversion.py" "$MAX_GLIBC" "$ROOT/out/bin/portlight-agent" "$ROOT/out/lib/"*.so \
   "$ROOT/app/build/linux/x64/release/bundle/portlight" "$ROOT/app/build/linux/x64/release/bundle/portlight-mcp" \

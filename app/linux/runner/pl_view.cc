@@ -11,6 +11,7 @@
 #include "pl_view.h"
 
 #include "pl_files.h"
+#include "pl_gl.h"
 
 #include <dlfcn.h>
 #include <epoxy/gl.h>
@@ -75,7 +76,9 @@ const Core& core() {
 
 // --- GL ------------------------------------------------------------------------------------------------
 
-// Whatever Flutter had bound comes back as it was: its own drawing goes on right after ours.
+// Whatever Flutter had bound comes back as it was: its own drawing goes on right after ours. Skia's sampler
+// objects are taken off units 0-2 meanwhile (one was on unit 0 during our drawing, measured 17/12/2026): with
+// one bound, its settings apply instead of our planes' own.
 class SavedGl {
  public:
   SavedGl() {
@@ -84,9 +87,14 @@ class SavedGl {
     glGetIntegerv(GL_VIEWPORT, viewport_);
     glGetIntegerv(GL_CURRENT_PROGRAM, &program_);
     glGetIntegerv(GL_ACTIVE_TEXTURE, &active_);
+    samplers_on_ = pl_gl_has_samplers();
     for (int i = 0; i < 3; i++) {
       glActiveTexture(GL_TEXTURE0 + i);
       glGetIntegerv(GL_TEXTURE_BINDING_2D, &textures_[i]);
+      if (samplers_on_) {
+        glGetIntegerv(GL_SAMPLER_BINDING, &samplers_[i]);
+        if (samplers_[i] != 0) glBindSampler(i, 0);
+      }
     }
     glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &vao_);
     glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &array_buffer_);
@@ -110,6 +118,7 @@ class SavedGl {
     for (int i = 0; i < 3; i++) {
       glActiveTexture(GL_TEXTURE0 + i);
       glBindTexture(GL_TEXTURE_2D, textures_[i]);
+      if (samplers_[i] != 0) glBindSampler(i, static_cast<GLuint>(samplers_[i]));
     }
     glActiveTexture(active_);
     glBindVertexArray(vao_);
@@ -128,7 +137,8 @@ class SavedGl {
   static void set(GLenum cap, GLboolean on) { on ? glEnable(cap) : glDisable(cap); }
 
   GLint draw_fb_ = 0, read_fb_ = 0, viewport_[4] = {0, 0, 0, 0}, program_ = 0, active_ = GL_TEXTURE0;
-  GLint textures_[3] = {0, 0, 0}, vao_ = 0, array_buffer_ = 0, unpack_buffer_ = 0;
+  GLint textures_[3] = {0, 0, 0}, samplers_[3] = {0, 0, 0}, vao_ = 0, array_buffer_ = 0, unpack_buffer_ = 0;
+  bool samplers_on_ = false;
   GLint unpack_alignment_ = 4, unpack_row_length_ = 0;
   GLboolean blend_ = GL_FALSE, scissor_ = GL_FALSE, depth_ = GL_FALSE, stencil_ = GL_FALSE, cull_ = GL_FALSE;
   GLint scissor_box_[4] = {0, 0, 0, 0};
@@ -364,6 +374,9 @@ static gboolean pl_screen_texture_populate(FlTextureGL* texture, uint32_t* targe
     glDisable(GL_CULL_FACE);
     glUseProgram(self->program);
     glBindVertexArray(self->vao);
+    // Unit 0 active: the planes are on units 0-2, each named by its sampler uniform, and pl_gl.cc's glDrawArrays
+    // would move the texture of any other active unit to unit 0.
+    glActiveTexture(GL_TEXTURE0);
     glDrawArrays(GL_TRIANGLES, 0, 3);
     glDisable(GL_SCISSOR_TEST);
   }
