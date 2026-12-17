@@ -72,4 +72,59 @@ void main() {
     expect(() => ClaudeApps.writeJson(f, inPlace: true, (d) => d['x'] = 1), throwsA(isA<String>()));
     expect(f.readAsStringSync(), '{ broken');
   });
+
+  test('in a snap the Claude app\'s file is written over itself: the Store allows that one file, no .tmp beside it', () {
+    // The reviewer's answer (forum.snapcraft.io/t/54801, 16/12/2026): the plug names the file, not its folder.
+    final dir = Directory.systemTemp.createTempSync('pl-snap-app-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final f = File('${dir.path}/claude_desktop_config.json');
+    // As the snap's confinement does: the path beside the file cannot be written (a folder sits there).
+    Directory('${f.path}.tmp').createSync();
+    f.writeAsStringSync(jsonEncode({
+      'theme': 'dark',
+      'mcpServers': {'other': {'command': 'x', 'args': <String>[]}},
+    }));
+    ClaudeApps.connectDesktopIn(f, bridge: '/snap/bin/portlight.mcp', snap: true);
+    var after = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+    expect(after['theme'], 'dark');
+    expect((after['mcpServers'] as Map).keys, ['other', 'portlight']);
+    expect(after['mcpServers']['portlight'], {'command': '/snap/bin/portlight.mcp', 'args': <String>[]});
+    ClaudeApps.disconnectDesktopIn(f, snap: true);
+    after = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+    expect(after, {'theme': 'dark', 'mcpServers': {'other': {'command': 'x', 'args': <String>[]}}});
+    expect(Directory('${f.path}.tmp').listSync(), isEmpty, reason: 'nothing written beside the file');
+    // Outside a snap the same path beside it is used: here it fails, as the snap's confinement would.
+    expect(() => ClaudeApps.connectDesktopIn(f, bridge: '/b', snap: false), throwsA(isA<FileSystemException>()));
+    // A Claude app that never ran: the snap's file in a folder snapd made, empty.
+    final fresh = File('${dir.path}/Claude/claude_desktop_config.json');
+    Directory('${dir.path}/Claude').createSync();
+    ClaudeApps.connectDesktopIn(fresh, bridge: '/snap/bin/portlight.mcp', snap: true);
+    expect(jsonDecode(fresh.readAsStringSync()), {
+      'mcpServers': {'portlight': {'command': '/snap/bin/portlight.mcp', 'args': <String>[]}}
+    });
+    expect(Directory('${dir.path}/Claude').listSync().length, 1);
+  });
+
+  test('in a snap with no Claude folder yet: told to open Portlight again, and nothing is made', () {
+    // The permission given while Portlight runs: snapd makes ~/.config/Claude only at the next start, and the
+    // snap may not make it (17/12/2026: apparmor DENIED mkdir, the user saw a FileSystemException).
+    final dir = Directory.systemTemp.createTempSync('pl-snap-nofolder-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final f = File('${dir.path}/Claude/claude_desktop_config.json');
+    expect(() => ClaudeApps.connectDesktopIn(f, bridge: '/snap/bin/portlight.mcp', snap: true),
+        throwsA(ClaudeApps.snapFolderMissing));
+    ClaudeApps.disconnectDesktopIn(f, snap: true);
+    expect(dir.listSync(), isEmpty, reason: 'no folder and no file made by the snap');
+  });
+
+  test('outside a snap the Claude app\'s file still goes through a new file put in its place', () {
+    final dir = Directory.systemTemp.createTempSync('pl-app-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final f = File('${dir.path}/Claude/claude_desktop_config.json');
+    ClaudeApps.connectDesktopIn(f, bridge: '/opt/portlight/portlight-mcp', snap: false);
+    expect(jsonDecode(f.readAsStringSync())['mcpServers']['portlight']['command'], '/opt/portlight/portlight-mcp');
+    ClaudeApps.disconnectDesktopIn(f, snap: false);
+    expect(jsonDecode(f.readAsStringSync()), {'mcpServers': <String, dynamic>{}});
+    expect(Directory('${dir.path}/Claude').listSync().length, 1);
+  });
 }

@@ -23,12 +23,14 @@ grade: stable
 confinement: strict
 
 plugs:
-  # Claude Code's and the Claude app's settings, where Settings → Claude → Connect adds Portlight.
+  # Claude Code's and the Claude app's settings files, where Settings → Claude → Connect adds Portlight. Both are
+  # written over themselves. The file, not its folder (the Store's reviewer, 16/12/2026): snapd makes a missing
+  # ~/.config/Claude itself the first time the app runs (snapd 2.62 and later).
   claude-config:
     interface: personal-files
     write:
       - $HOME/.claude.json
-      - $HOME/.config/Claude
+      - $HOME/.config/Claude/claude_desktop_config.json
 
 apps:
   portlight:

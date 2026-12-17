@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/pl-proto", "crates/pl-tailnet", "crates/pl-audio", "crates/pl-update", "crates/pl-agent", "crates/pl-client"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 publish = false
 

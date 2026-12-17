@@ -665,12 +665,12 @@ class ClaudeApps {
   }
 
   /// Changes a settings file, keeping all else in it. Through a new file put in its place; [inPlace]: over
-  /// the same file (a snap may write only that one).
+  /// the same file (a snap may write only that one). The folder is made only when it is not there.
   static void writeJson(File f, void Function(Map<String, dynamic>) change, {bool inPlace = false}) {
     final data = _read(f, strict: true);
     change(data);
     final text = '${const JsonEncoder.withIndent('  ').convert(data)}\n';
-    f.parent.createSync(recursive: true);
+    if (!f.parent.existsSync()) f.parent.createSync(recursive: true);
     if (inPlace) {
       f.writeAsStringSync(text, flush: true);
       return;
@@ -679,11 +679,30 @@ class ClaudeApps {
     tmp.renameSync(f.path);
   }
 
-  static void connectDesktop() => writeJson(desktopConfig, (d) {
-        final servers = (d['mcpServers'] as Map?)?.cast<String, dynamic>() ?? <String, dynamic>{};
-        servers[name] = {'command': bridge, 'args': <String>[]};
-        d['mcpServers'] = servers;
-      });
+  static void connectDesktop() => connectDesktopIn(desktopConfig, bridge: bridge, snap: Places.snap);
 
-  static void disconnectDesktop() => writeJson(desktopConfig, (d) => (d['mcpServers'] as Map?)?.remove(name));
+  static void disconnectDesktop() => disconnectDesktopIn(desktopConfig, snap: Places.snap);
+
+  /// Said when the Claude app's folder is not there yet in a snap.
+  static const snapFolderMissing = 'Close Portlight and open it again, then press Connect: the Snap Store makes '
+      'the Claude app\'s settings folder when Portlight starts.';
+
+  /// The Claude app's settings file [f] with Portlight's entry. In a snap over the same file: the Snap Store lets
+  /// the snap write that one file only, not a file beside it (its reviewer, 16/12/2026). Nor its folder: snapd
+  /// makes that when Portlight starts with the permission given, so a permission given while Portlight runs
+  /// leaves it missing until the next start (measured 17/12/2026, Ubuntu 26.04, snapd 2.77).
+  static void connectDesktopIn(File f, {required String bridge, required bool snap}) {
+    if (snap && !f.parent.existsSync()) throw snapFolderMissing;
+    writeJson(f, inPlace: snap, (d) {
+      final servers = (d['mcpServers'] as Map?)?.cast<String, dynamic>() ?? <String, dynamic>{};
+      servers[name] = {'command': bridge, 'args': <String>[]};
+      d['mcpServers'] = servers;
+    });
+  }
+
+  /// In a snap, no file means nothing to take out: nothing is made.
+  static void disconnectDesktopIn(File f, {required bool snap}) {
+    if (snap && !f.existsSync()) return;
+    writeJson(f, inPlace: snap, (d) => (d['mcpServers'] as Map?)?.remove(name));
+  }
 }
