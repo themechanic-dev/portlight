@@ -1,4 +1,12 @@
-A computer shows up in Portlight once it runs the **Portlight agent** and is in your tailnet. The agent has Tailscale inside it: there is nothing else to install. Get it from the same place as this app.
+A computer shows up in Portlight once it runs the **Portlight agent** and is in your tailnet. The agent has Tailscale inside it: there is nothing else to install.
+
+It is a file of its own, on Portlight's page on GitHub, under **Assets**:
+- Linux: **portlight-agent_….deb**
+- Windows: **Portlight-Agent-…-Setup.exe**
+
+[Get the agent](https://github.com/themechanic-dev/portlight/releases/latest)
+
+It goes on the computer you want to reach. To get it from there, open `github.com/themechanic-dev/portlight/releases/latest` on that computer.
 
 ## Linux
 Install the package, for example:

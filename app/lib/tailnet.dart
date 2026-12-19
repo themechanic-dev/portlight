@@ -9,6 +9,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'links.dart';
 import 'native.dart';
 import 'places.dart';
 import 'shortcuts.dart';
@@ -508,19 +509,8 @@ class Tailnet extends ChangeNotifier {
   Future<void> openSignIn() async {
     final url = signInUrl;
     if (url == null) return;
-    try {
-      if (Platform.isAndroid) {
-        AndroidLink.signingIn(true);
-        await const MethodChannel('portlight/view').invokeMethod('openUrl', {'url': url});
-      } else if (Platform.isWindows) {
-        // The user's default browser (xdg-open is Linux's).
-        await Process.run('rundll32', ['url.dll,FileProtocolHandler', url]);
-      } else {
-        await Process.run('xdg-open', [url]);
-      }
-    } on Exception catch (e) {
-      logLine('[tailnet] could not open the sign-in page: $e');
-    }
+    if (Platform.isAndroid) AndroidLink.signingIn(true);
+    await openInBrowser(url, signIn: true);
   }
 
   @override

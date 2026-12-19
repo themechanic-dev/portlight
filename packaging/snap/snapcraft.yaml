@@ -11,7 +11,9 @@ summary: Remote desktop with Tailscale built in
 description: |
   See and use your computers from anywhere: every screen, the mouse, the
   keyboard and the clipboard. Tailscale is built in, so there is no server to
-  run and no ports to open. The computers you reach run the Portlight agent.
+  run and no ports to open. The computers you reach run the Portlight agent,
+  a separate download for Linux and Windows:
+  https://github.com/themechanic-dev/portlight/releases/latest
 
   Claude can work on your computers through Portlight too: look at their
   screens, click and type, run commands and move files, as each computer's

@@ -3072,7 +3072,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "pl-agent"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "arboard",
@@ -3124,7 +3124,7 @@ dependencies = [
 
 [[package]]
 name = "pl-audio"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "cpal",
@@ -3138,7 +3138,7 @@ dependencies = [
 
 [[package]]
 name = "pl-client"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3173,7 +3173,7 @@ dependencies = [
 
 [[package]]
 name = "pl-proto"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "crc32fast",
  "fdeflate",
@@ -3184,7 +3184,7 @@ dependencies = [
 
 [[package]]
 name = "pl-tailnet"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "libloading 0.9.1",
@@ -3193,7 +3193,7 @@ dependencies = [
 
 [[package]]
 name = "pl-update"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "base64 0.22.1",

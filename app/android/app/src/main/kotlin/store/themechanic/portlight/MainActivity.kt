@@ -50,7 +50,8 @@ class MainActivity : FlutterActivity() {
                     )
                 )
                 "openUrl" -> {
-                    openUrl(call.argument<String>("url") ?: "")
+                    val url = call.argument<String>("url") ?: ""
+                    if (call.argument<Boolean>("signIn") == true) openSignIn(url) else openUrl(url)
                     result.success(null)
                 }
                 // The notification that keeps the tailnet reachable in the background; no text = none.
@@ -275,7 +276,7 @@ class MainActivity : FlutterActivity() {
      * just before, so that the tailnet keeps going while the page is in front; Android 13 and later ask once
      * whether Portlight may show it.
      */
-    private fun openUrl(url: String) {
+    private fun openSignIn(url: String) {
         if (url.isEmpty()) return
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
@@ -286,6 +287,12 @@ class MainActivity : FlutterActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_NOTIFICATIONS)
             return
         }
+        openUrl(url)
+    }
+
+    /** A page in a Custom Tab over the app. */
+    private fun openUrl(url: String) {
+        if (url.isEmpty()) return
         try {
             CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, Uri.parse(url))
         } catch (e: Exception) {

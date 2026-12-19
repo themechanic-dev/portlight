@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portlight/help.dart';
+import 'package:portlight/links.dart';
+import 'package:portlight/main.dart' show GetTheAgent;
 
 /// A topic's headings, by their names in links.
 Set<String> _anchors(String id) => {
@@ -67,8 +69,30 @@ After.
       'HelpSpan.link(Files → files#taking-files)',
       'HelpSpan.text(. At 10:30: ok)',
     ]);
+    final web = parseHelpInline('See [the page](https://example.com/a_b?c=D) or [Files](files)');
+    expect([for (final p in web) p.toString()], [
+      'HelpSpan.text(See )',
+      'HelpSpan.link(the page → https://example.com/a_b?c=D)',
+      'HelpSpan.text( or )',
+      'HelpSpan.link(Files → files)',
+    ]);
+    expect([for (final p in web) p.toWeb], [false, true, false, false]);
     expect(splitHelpTarget('files#taking-files'), ('files', 'taking-files'));
     expect(splitHelpTarget('claude'), ('claude', null));
+  });
+
+  test('a button: a paragraph that is one web link, and nothing else', () {
+    final blocks = parseHelp('''
+[Open](https://example.com)
+
+See [the page](https://example.com) there.
+
+[Files](files)
+
+- [Open](https://example.com)
+''');
+    expect([for (final b in blocks) b.button?.target], ['https://example.com', null, null, null]);
+    expect(helpPlain('[Open](https://example.com)'), 'Open');
   });
 
   test('every topic has its text; its icons are the app\'s; its links lead somewhere', () {
@@ -80,7 +104,9 @@ After.
       for (final b in blocks) {
         for (final p in b.inlines) {
           if (p.kind == HelpSpan.icon) expect(helpIcons, contains(p.text), reason: '${t.id}: icon :${p.text}:');
-          if (p.kind == HelpSpan.link) {
+          if (p.toWeb) {
+            expect(p.target, agentPage, reason: '${t.id}: a web page the app does not know');
+          } else if (p.kind == HelpSpan.link) {
             final (topic, section) = splitHelpTarget(p.target!);
             _expectTarget(topic, section, '${t.id} → ${p.target}');
           }
@@ -93,6 +119,17 @@ After.
     // Every file in help/ is a topic.
     final files = Directory('help').listSync().whereType<File>().map((f) => f.uri.pathSegments.last).toSet();
     expect(files, {for (final t in helpTopics) '${t.id}.md'});
+  });
+
+  test('where the agent is: its page, as a button and in words; both of its files', () {
+    final source = File('help/add-a-computer.md').readAsStringSync();
+    final buttons = [for (final b in parseHelp(source)) ?b.button];
+    expect([for (final b in buttons) (b.text, b.target)], [('Get the agent', agentPage)]);
+    expect(source, contains('`${agentPage.replaceFirst('https://', '')}`'));
+    expect(source, contains('**portlight-agent_….deb**'));
+    expect(source, contains('**Portlight-Agent-…-Setup.exe**'));
+    // True wherever the app came from: the Snap Store has no agent (19/12/2026).
+    expect(source, isNot(contains('same place')));
   });
 
   test('every «?», F1 and help window in the app opens a topic and a heading that are there', () {
@@ -138,6 +175,44 @@ After.
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Sound and microphone'), kind: PointerDeviceKind.mouse);
     expect(went, 'sound');
+  });
+
+  testWidgets('Get the agent: in the Help and under the empty list it opens the agent\'s page', (tester) async {
+    final opened = <String>[];
+    pageOpener = (url) async {
+      opened.add(url);
+      return true;
+    };
+    addTearDown(() => pageOpener = openInBrowser);
+    final add = helpTopic('add-a-computer')!;
+    await tester.runAsync(() => HelpLibrary.text(add));
+    String? went;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: HelpArticle(topic: add, onLink: (t) => went = t))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Get the agent'), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(opened, [agentPage]);
+    expect(went, isNull, reason: 'a web page is not a topic');
+    expect(find.byType(SnackBar), findsNothing);
+
+    opened.clear();
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: GetTheAgent())));
+    await tester.tap(find.text('Get the agent'));
+    await tester.pumpAndSettle();
+    expect(opened, [agentPage]);
+    // The way to the Help is still there.
+    await tester.tap(find.text('How to add a computer'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Get the agent'), findsNWidgets(2), reason: 'the list\'s, and the Help\'s');
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+
+    // No browser: the page's address, to open it by hand.
+    pageOpener = (_) async => false;
+    await tester.tap(find.text('Get the agent'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(agentPage), findsOneWidget);
   });
 
   testWidgets('F1: the place in front decides; inside a window, that window\'s topic', (tester) async {

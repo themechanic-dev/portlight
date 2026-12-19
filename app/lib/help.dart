@@ -9,7 +9,8 @@
 //
 // The topics are Markdown files in help/ (assets), drawn by the small renderer here: "## " headings, paragraphs,
 // "- " lists (two spaces a level), "1. " lists, "> " notes, **bold**, `keys`, [links](topic#heading) and :icons:,
-// the app's own, as on its buttons. No pictures: they would age, and could show something private.
+// the app's own, as on its buttons. A [link](https://…) opens the browser; alone in its paragraph it is a button.
+// No pictures: they would age, and could show something private.
 
 import 'dart:io';
 
@@ -17,6 +18,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'claude.dart' show claudeColor;
+import 'links.dart';
 import 'theme.dart';
 
 /// One topic of the help.
@@ -118,7 +120,7 @@ Color? _iconColour(String name) => switch (name) {
 
 enum HelpSpan { text, code, icon, link }
 
-/// A piece of a line: words (bold or not), a key or a command, an icon, or a link to a topic.
+/// A piece of a line: words (bold or not), a key or a command, an icon, or a link to a topic or a web page.
 class HelpInline {
   const HelpInline(this.kind, this.text, {this.bold = false, this.target});
 
@@ -128,8 +130,11 @@ class HelpInline {
   final String text;
   final bool bold;
 
-  /// A link's topic, and its heading after a #: "files#taking-files".
+  /// A link's topic, and its heading after a #: "files#taking-files"; or a web page, "https://…".
   final String? target;
+
+  /// A link that opens the browser, not a topic.
+  bool get toWeb => kind == HelpSpan.link && (target ?? '').startsWith('https://');
 
   @override
   String toString() => '$kind(${bold ? '**' : ''}$text${target == null ? '' : ' → $target'})';
@@ -154,6 +159,13 @@ class HelpBlock {
 
   List<HelpInline> get inlines => parseHelpInline(source);
 
+  /// A paragraph that is one link to a web page, and nothing else: it is drawn as a button.
+  HelpInline? get button {
+    if (kind != HelpBlockKind.paragraph) return null;
+    final pieces = inlines;
+    return pieces.length == 1 && pieces.single.toWeb ? pieces.single : null;
+  }
+
   /// A heading's name in links: "Remote Desktop and VNC" → remote-desktop-and-vnc.
   String get anchor => helpAnchor(source);
 }
@@ -161,7 +173,7 @@ class HelpBlock {
 final _bullet = RegExp(r'^( *)[-*] (.*)$');
 final _numbered = RegExp(r'^( *)(\d+)\. (.*)$');
 final _iconMark = RegExp(r':([a-z][a-z0-9_]*):');
-final _linkMark = RegExp(r'\[([^\]]+)\]\(([a-z0-9#-]*)\)');
+final _linkMark = RegExp(r'\[([^\]]+)\]\((https://[^)\s]+|[a-z0-9#-]*)\)');
 
 /// The blocks of a topic's text.
 List<HelpBlock> parseHelp(String source) {
@@ -725,7 +737,14 @@ class _HelpArticleState extends State<HelpArticle> {
                 style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: scheme.primary)),
           ));
         case HelpBlockKind.paragraph:
-          children.add(Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: line));
+          final button = b.button;
+          children.add(button == null
+              ? Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: line)
+              // A button's words are not text to select.
+              : Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: SelectionContainer.disabled(child: PageButton(label: button.text, url: button.target!)),
+                ));
         case HelpBlockKind.bullet || HelpBlockKind.numbered:
           final mark = b.kind == HelpBlockKind.bullet ? (b.depth == 0 ? '•' : '◦') : '${b.number}.';
           children.add(Padding(
@@ -801,7 +820,7 @@ class _HelpArticleState extends State<HelpArticle> {
               child: MouseRegion(
                 cursor: SystemMouseCursors.click,
                 child: GestureDetector(
-                  onTap: () => widget.onLink(p.target ?? ''),
+                  onTap: () => p.toWeb ? openPage(context, p.target!) : widget.onLink(p.target ?? ''),
                   child: Text(
                     p.text,
                     style: style.copyWith(

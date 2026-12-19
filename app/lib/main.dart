@@ -12,6 +12,7 @@ import 'bridge.dart';
 import 'claude.dart';
 import 'files.dart';
 import 'help.dart';
+import 'links.dart';
 import 'native.dart';
 import 'places.dart';
 import 'recordings.dart';
@@ -471,11 +472,7 @@ class ComputersPage extends StatelessWidget {
         icon: Icons.desktop_windows_outlined,
         title: tailnet.scannedOnce ? 'No computers yet' : 'Looking for computers…',
         body: 'Install the Portlight agent on a computer, and it shows up here.',
-        action: TextButton.icon(
-          onPressed: () => showHelp(context, 'add-a-computer'),
-          icon: const Icon(Icons.help_outline),
-          label: const Text('How to add a computer'),
-        ),
+        action: const GetTheAgent(),
       );
     }
     return ListView(children: [
@@ -718,6 +715,24 @@ class _ComputerCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Under the empty list: the page with the agent's files, and how a computer is added.
+class GetTheAgent extends StatelessWidget {
+  const GetTheAgent({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      const PageButton(label: 'Get the agent', url: agentPage),
+      const SizedBox(height: 6),
+      TextButton.icon(
+        onPressed: () => showHelp(context, 'add-a-computer'),
+        icon: const Icon(Icons.help_outline),
+        label: const Text('How to add a computer'),
+      ),
+    ]);
   }
 }
 
