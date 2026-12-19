@@ -1,4 +1,5 @@
 // The help (27/11/2026): its texts, their marks, and every place that opens a topic.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -193,7 +194,7 @@ See [the page](https://example.com) there.
     await tester.pumpAndSettle();
     expect(opened, [agentPage]);
     expect(went, isNull, reason: 'a web page is not a topic');
-    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(AlertDialog), findsNothing);
 
     opened.clear();
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: GetTheAgent())));
@@ -207,12 +208,55 @@ See [the page](https://example.com) there.
     expect(find.widgetWithText(FilledButton, 'Get the agent'), findsNWidgets(2), reason: 'the list\'s, and the Help\'s');
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+  });
 
-    // No browser: the page's address, to open it by hand.
-    pageOpener = (_) async => false;
+  testWidgets('no browser: a window with the page\'s address, in front of the list and of the Help', (tester) async {
+    var answer = Future.value(false);
+    pageOpener = (_) => answer;
+    addTearDown(() => pageOpener = openInBrowser);
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.runAsync(() => HelpLibrary.text(helpTopic('add-a-computer')!));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: GetTheAgent())));
+    final message = find.widgetWithText(AlertDialog, 'The browser did not open');
+    final address = find.descendant(of: message, matching: find.text(agentPage));
+
+    // Under the empty list.
     await tester.tap(find.text('Get the agent'));
     await tester.pumpAndSettle();
-    expect(find.textContaining(agentPage), findsOneWidget);
+    expect(address.hitTestable(), findsOneWidget);
+    await tester.tap(find.text('Copy the address'));
+    await tester.pumpAndSettle();
+    expect(copied, [agentPage]);
+    expect(message, findsNothing);
+
+    // In the Help's window: in front of it, and closing it leaves the Help open.
+    await tester.tap(find.text('How to add a computer'));
+    await tester.pumpAndSettle();
+    final inHelp = find.descendant(of: find.byType(HelpArticle), matching: find.text('Get the agent'));
+    await tester.tap(inHelp);
+    await tester.pumpAndSettle();
+    expect(address.hitTestable(), findsOneWidget);
+    await tester.tap(find.descendant(of: message, matching: find.text('Close')));
+    await tester.pumpAndSettle();
+    expect(message, findsNothing);
+    expect(find.byType(HelpArticle), findsOneWidget);
+
+    // The Help closed before the answer came: the message still comes.
+    final late = Completer<bool>();
+    answer = late.future;
+    await tester.tap(inHelp);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HelpArticle), findsNothing);
+    late.complete(false);
+    await tester.pumpAndSettle();
+    expect(address.hitTestable(), findsOneWidget);
   });
 
   testWidgets('F1: the place in front decides; inside a window, that window\'s topic', (tester) async {

@@ -39,16 +39,36 @@ Future<bool> openInBrowser(String url, {bool signIn = false}) async {
 @visibleForTesting
 Future<bool> Function(String url) pageOpener = openInBrowser;
 
-/// Opens [url] in the browser, and says its address when that did not work.
+/// Opens [url] in the browser; when that did not work, a window with its address, to open it by hand. A window
+/// and not a line at the bottom: that line belongs to the page, so under the Help's window it was dimmed, and on
+/// a phone, where the Help fills the screen, not there at all (the second look at 0.1.2, 20/12/2026).
 Future<void> openPage(BuildContext context, String url) async {
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  if (await pageOpener(url)) return;
-  messenger
-    ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text('The browser did not open. The page: $url'),
-      duration: const Duration(seconds: 12),
-    ));
+  // The app's, not the button's: the Help may be closed by the time the answer comes.
+  final navigator = Navigator.of(context, rootNavigator: true);
+  if (await pageOpener(url) || !navigator.mounted) return;
+  await showDialog<void>(
+    context: navigator.context,
+    builder: (context) => AlertDialog(
+      icon: const Icon(Icons.open_in_new),
+      title: const Text('The browser did not open'),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Open this page in a browser:'),
+        const SizedBox(height: 8),
+        SelectableText(url),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        FilledButton.icon(
+          icon: const Icon(Icons.copy),
+          label: const Text('Copy the address'),
+          onPressed: () {
+            Clipboard.setData(ClipboardData(text: url));
+            Navigator.pop(context);
+          },
+        ),
+      ],
+    ),
+  );
 }
 
 /// A button that opens a page in the browser.
