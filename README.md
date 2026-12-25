@@ -102,8 +102,9 @@ Download from [Releases](https://github.com/themechanic-dev/portlight/releases) 
   ```
 
   Or from the Snap Store: `sudo snap install portlight`. The agent is not there: take it from Releases, as below.
-- **Windows** — run `Portlight-0.1.3-Setup.exe`. Windows may warn first ("Windows protected your PC"): choose
-  **More info**, then **Run anyway**.
+- **Windows** — run `Portlight-0.1.3-Setup.exe`. If Edge says the file isn't commonly downloaded: in its downloads,
+  choose **···** → **Keep**, then the arrow next to **Delete** → **Keep anyway**. Windows may also warn ("Windows
+  protected your PC"): choose **More info**, then **Run anyway**.
 - **Android** — install `Portlight-0.1.3.apk` on your phone.
 
 **The agent**, on each computer you want to reach:
@@ -116,7 +117,8 @@ Download from [Releases](https://github.com/themechanic-dev/portlight/releases) 
 
   At its end it shows a sign-in link and its QR code: open the link, or scan the code with your phone, and sign in with
   your Tailscale account. `sudo portlight-agent sign-in` shows it again.
-- **Windows** — run `Portlight-Agent-0.1.3-Setup.exe`. At its end it opens the sign-in page.
+- **Windows** — run `Portlight-Agent-0.1.3-Setup.exe` (Edge and Windows may warn first, as above). At its end it opens
+  the sign-in page.
 
 Then open the app, press **Sign in**, and sign in with the same Tailscale account. The **Help** inside the app has every
 step, and a search.
@@ -124,15 +126,16 @@ step, and a search.
 ## What you need
 
 - **A Tailscale account**, the same one in the app and on your computers. Tailscale's free plan is enough.
-- **The app:** Linux x64 (tested on Ubuntu 22.04 and 26.04 with GNOME, and Debian 12 with KDE on X11), Windows 11
-  24H2 or later, 64-bit (tested on 11 Pro and 11 Home), and Android 9 or later on phones with a 64-bit processor
-  (tested on Android 9 and 16). There is no iPhone or Mac app. On Linux with X11 (KDE, for example), the Windows key
-  stays on your own computer, even in full screen.
-- **The agent:** Linux x64 with systemd (tested on Ubuntu 22.04 and 26.04 desktop, Ubuntu 26.04 server and Debian 12),
-  and Windows 11 24H2 or later, Home editions too.
+- **The app:** Linux x64 (tested on Ubuntu 22.04 and 26.04 with GNOME; 0.1.0 also on Debian 12 with KDE on X11),
+  Windows 11 24H2 or later, 64-bit (tested on 11 Pro and 11 Home), and Android 9 or later on phones with a 64-bit
+  processor (tested on Android 9 and 16). There is no iPhone or Mac app. On Linux with X11 (KDE, for example), the
+  Windows key stays on your own computer, even in full screen.
+- **The agent:** Linux x64 with systemd (tested on Ubuntu 26.04 desktop; 0.1.0, whose agent code is the same, also on
+  Ubuntu 22.04 desktop, Ubuntu 26.04 server and Debian 12), and Windows 11 24H2 or later, Home editions too (tested
+  on 11 Pro and 11 Home).
 - **Graphics on Linux:** the agent reads the screen through the kernel, so it also works at the lock screen and before
-  anyone signs in. It is tested on NVIDIA cards and on virtual machines. Intel and AMD cards are not tested yet: if the
-  picture looks wrong on one, please tell us.
+  anyone signs in. It is tested on virtual machines, and with 0.1.0 (the same agent code) on an NVIDIA card. Intel and
+  AMD cards are not tested yet: if the picture looks wrong on one, please tell us.
 - **Claude**, if you want it: Claude Code or the Claude app, on Linux or Windows.
 - **Windows Smart App Control**, when it is on, does not let the installers run, as with other programs from small
   makers. On most computers it is off.
