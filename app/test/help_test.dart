@@ -184,7 +184,15 @@ See [the page](https://example.com) there.
       opened.add(url);
       return true;
     };
-    addTearDown(() => pageOpener = openInBrowser);
+    var now = Duration.zero;
+    final clock = pageClock;
+    pageClock = () => now;
+    forgetPagesSent();
+    addTearDown(() {
+      pageOpener = openInBrowser;
+      pageClock = clock;
+      forgetPagesSent();
+    });
     final add = helpTopic('add-a-computer')!;
     await tester.runAsync(() => HelpLibrary.text(add));
     String? went;
@@ -197,6 +205,7 @@ See [the page](https://example.com) there.
     expect(find.byType(AlertDialog), findsNothing);
 
     opened.clear();
+    now += samePress;
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: GetTheAgent())));
     await tester.tap(find.text('Get the agent'));
     await tester.pumpAndSettle();
@@ -214,7 +223,11 @@ See [the page](https://example.com) there.
   testWidgets('no browser: a window with the page\'s address, in front of the list and of the Help', (tester) async {
     var answer = Future.value(false);
     pageOpener = (_) => answer;
-    addTearDown(() => pageOpener = openInBrowser);
+    forgetPagesSent();
+    addTearDown(() {
+      pageOpener = openInBrowser;
+      forgetPagesSent();
+    });
     final copied = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
@@ -233,6 +246,12 @@ See [the page](https://example.com) there.
     await tester.tap(find.text('Copy the address'));
     await tester.pumpAndSettle();
     expect(copied, [agentPage]);
+    // It says so, and stays until closed (ΓΝΩΣΤΑ-BUG 141: it closed at once, saying nothing).
+    expect(find.descendant(of: message, matching: find.text('Copied')).hitTestable(), findsOneWidget);
+    expect(find.descendant(of: message, matching: find.byIcon(Icons.check)), findsOneWidget);
+    expect(find.text('Copy the address'), findsNothing);
+    await tester.tap(find.descendant(of: message, matching: find.text('Close')));
+    await tester.pumpAndSettle();
     expect(message, findsNothing);
 
     // In the Help's window: in front of it, and closing it leaves the Help open.
@@ -257,6 +276,78 @@ See [the page](https://example.com) there.
     late.complete(false);
     await tester.pumpAndSettle();
     expect(address.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('a double press opens the page once; pressed again later, it opens again (ΓΝΩΣΤΑ-BUG 141)', (tester) async {
+    final opened = <String>[];
+    var answer = Future.value(true);
+    pageOpener = (url) {
+      opened.add(url);
+      return answer;
+    };
+    var now = const Duration(hours: 1);
+    final clock = pageClock;
+    pageClock = () => now;
+    forgetPagesSent();
+    addTearDown(() {
+      pageOpener = openInBrowser;
+      pageClock = clock;
+      forgetPagesSent();
+    });
+    final add = helpTopic('add-a-computer')!;
+    await tester.runAsync(() => HelpLibrary.text(add));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: GetTheAgent())));
+    final button = find.widgetWithText(FilledButton, 'Get the agent');
+
+    // A double click: one tab.
+    await tester.tap(button, kind: PointerDeviceKind.mouse);
+    now += const Duration(milliseconds: 150);
+    await tester.tap(button, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(opened, [agentPage]);
+    // Once more while the browser is still coming up: still the one.
+    now += const Duration(seconds: 2);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(opened, [agentPage]);
+    // Later, on purpose: it opens again.
+    now += samePress;
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(opened, [agentPage, agentPage]);
+
+    // The Help's own button: the same.
+    opened.clear();
+    now += samePress;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: HelpArticle(topic: add, onLink: (_) {}))));
+    await tester.pumpAndSettle();
+    await tester.tap(button, kind: PointerDeviceKind.mouse);
+    now += const Duration(milliseconds: 150);
+    await tester.tap(button, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(opened, [agentPage]);
+
+    // No browser, the second press before the first one's answer: one window. Closed, a press at once tries again.
+    opened.clear();
+    now += samePress;
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: GetTheAgent())));
+    final slow = Completer<bool>();
+    answer = slow.future;
+    await tester.tap(button);
+    now += const Duration(milliseconds: 150);
+    await tester.tap(button);
+    slow.complete(false);
+    await tester.pumpAndSettle();
+    expect(opened, [agentPage]);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    answer = Future.value(false);
+    now += const Duration(milliseconds: 500);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(opened, [agentPage, agentPage]);
+    expect(find.byType(AlertDialog), findsOneWidget);
   });
 
   testWidgets('F1: the place in front decides; inside a window, that window\'s topic', (tester) async {

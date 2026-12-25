@@ -83,9 +83,22 @@ const Rgb kRed{255, 0, 0}, kGreen{0, 255, 0}, kBlack{0, 0, 0};
 GLuint red = 0, green = 0, mipmap_sampler = 0;
 GLenum last_unit = GL_TEXTURE0;
 
+// As in main.cc, pl_gl_draw_from_unit_zero() runs before any OpenGL, while libepoxy's glDrawArrays is still its
+// resolver: the pass without the fix draws with the driver's own glDrawArrays, the pass with it through libepoxy.
+using DrawArrays = void(EPOXY_CALLSPEC*)(GLenum mode, GLint first, GLsizei count);
+DrawArrays driver_draw = nullptr, installed = nullptr;
+
+void draw(bool fixed) {
+  if (fixed) {
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+  } else {
+    driver_draw(GL_TRIANGLES, 0, 3);
+  }
+}
+
 // The GL state Skia may leave, then the engine's own steps: the frame bound on the active unit and drawn. The
 // colour drawn in the middle of the 4x4 target, cleared to blue first.
-Rgb composite(GLenum active, GLuint on_unit0, GLuint sampler_on_unit0) {
+Rgb composite(bool fixed, GLenum active, GLuint on_unit0, GLuint sampler_on_unit0) {
   for (GLenum unit : {static_cast<GLenum>(GL_TEXTURE0), last_unit}) {
     glActiveTexture(unit);
     glBindTexture(GL_TEXTURE_2D, 0);
@@ -97,7 +110,7 @@ Rgb composite(GLenum active, GLuint on_unit0, GLuint sampler_on_unit0) {
   glBindTexture(GL_TEXTURE_2D, green);  // fl_compositor_opengl.cc: glBindTexture(GL_TEXTURE_2D, texture_id)
   glClearColor(0, 0, 1, 1);
   glClear(GL_COLOR_BUFFER_BIT);
-  glDrawArrays(GL_TRIANGLES, 0, 3);
+  draw(fixed);
   uint8_t px[4] = {0, 0, 0, 0};
   glReadPixels(2, 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
   std::printf("     drawn: %d,%d,%d\n", px[0], px[1], px[2]);
@@ -108,7 +121,7 @@ void cases(bool fixed) {
   const char* when = fixed ? "with the fix" : "without the fix";
 
   // The bug of 04/12: Skia's last unit active (an upload), its own texture on unit 0.
-  Rgb drawn = composite(last_unit, red, 0);
+  Rgb drawn = composite(fixed, last_unit, red, 0);
   if (fixed) {
     check(drawn == kGreen, when, "Skia's last unit active: the frame is drawn");
     check(get(GL_ACTIVE_TEXTURE) == static_cast<GLint>(last_unit), when, "  and that unit is active again after it");
@@ -121,7 +134,7 @@ void cases(bool fixed) {
   }
 
   // Skia's sampler object on unit 0, asking for mipmaps the frame does not have.
-  drawn = composite(GL_TEXTURE0, 0, mipmap_sampler);
+  drawn = composite(fixed, GL_TEXTURE0, 0, mipmap_sampler);
   if (fixed) {
     check(drawn == kGreen, when, "a mipmap sampler of Skia's on unit 0: the frame is drawn");
     check(on_unit(GL_TEXTURE0, GL_SAMPLER_BINDING) == static_cast<GLint>(mipmap_sampler), when,
@@ -131,7 +144,7 @@ void cases(bool fixed) {
   }
 
   // Both at once.
-  drawn = composite(last_unit, red, mipmap_sampler);
+  drawn = composite(fixed, last_unit, red, mipmap_sampler);
   if (fixed) {
     check(drawn == kGreen, when, "Skia's last unit active and its mipmap sampler on unit 0: the frame is drawn");
     check(on_unit(GL_TEXTURE0, GL_SAMPLER_BINDING) == static_cast<GLint>(mipmap_sampler) &&
@@ -143,7 +156,7 @@ void cases(bool fixed) {
   }
 
   // Nothing of Skia's in the way: the same either way.
-  drawn = composite(GL_TEXTURE0, 0, 0);
+  drawn = composite(fixed, GL_TEXTURE0, 0, 0);
   check(drawn == kGreen, when, "unit 0 active, no sampler: the frame is drawn");
   check(get(GL_ACTIVE_TEXTURE) == GL_TEXTURE0 && on_unit(GL_TEXTURE0, GL_TEXTURE_BINDING_2D) == static_cast<GLint>(green),
         when, "  and nothing moved");
@@ -154,18 +167,22 @@ void cases(bool fixed) {
   glBindSampler(0, 0);
   glActiveTexture(GL_TEXTURE5);
   glBindTexture(GL_TEXTURE_2D, 0);
-  glDrawArrays(GL_TRIANGLES, 0, 3);
+  draw(fixed);
   uint8_t px[4] = {0, 0, 0, 0};
   glReadPixels(2, 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
   check(Rgb{px[0], px[1], px[2]} == kRed && get(GL_ACTIVE_TEXTURE) == GL_TEXTURE5, when,
         "an active unit with no texture: unit 0's is drawn and that unit stays active");
 
   check(glGetError() == GL_NO_ERROR, when, "no OpenGL error");
+  if (fixed) check(epoxy_glDrawArrays == installed, when, "libepoxy's glDrawArrays is still ours after every draw");
 }
 
 }  // namespace
 
 int main() {
+  // As main.cc: first thing, before any OpenGL.
+  pl_gl_draw_from_unit_zero();
+  installed = epoxy_glDrawArrays;
   if (!epoxy_has_egl_extension(EGL_NO_DISPLAY, "EGL_MESA_platform_surfaceless")) {
     std::printf("FAIL no surfaceless EGL (Mesa)\n");
     return 2;
@@ -191,6 +208,11 @@ int main() {
     return 2;
   }
   std::printf("OpenGL: %s · %s · %s\n", glGetString(GL_VENDOR), glGetString(GL_RENDERER), glGetString(GL_VERSION));
+  driver_draw = reinterpret_cast<DrawArrays>(eglGetProcAddress("glDrawArrays"));
+  if (driver_draw == nullptr) {
+    std::printf("FAIL no glDrawArrays from EGL\n");
+    return 2;
+  }
   if (!pl_gl_has_samplers()) {
     std::printf("FAIL no sampler objects in an OpenGL ES 3 context\n");
     return 2;
@@ -235,7 +257,6 @@ int main() {
   glSamplerParameteri(mipmap_sampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
   cases(false);
-  pl_gl_draw_from_unit_zero();
   cases(true);
 
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);

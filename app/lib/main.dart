@@ -323,12 +323,17 @@ class _HomePageState extends State<HomePage> {
 }
 
 /// A phone held upright: less room around the pages, the sections at the bottom. (Linux and Windows keep
-/// their layout at any window size.)
+/// their sections at the side at any window size; their window is never narrower than 360 px, see
+/// my_application.cc and win32_window.cpp.)
 bool narrow(BuildContext context) => Platform.isAndroid && MediaQuery.sizeOf(context).width < 600;
 
-/// The room around a page's content.
-EdgeInsets pagePadding(BuildContext context) =>
-    narrow(context) ? const EdgeInsets.fromLTRB(16, 16, 16, 12) : const EdgeInsets.fromLTRB(32, 28, 32, 24);
+/// The room around a page's content. A narrow window on Linux and Windows keeps less of it at the sides, as a
+/// phone does: at 334 px the «?» of Connect by address fell on its arrow (ΓΝΩΣΤΑ-BUG 142, 20/12/2026).
+EdgeInsets pagePadding(BuildContext context) {
+  if (narrow(context)) return const EdgeInsets.fromLTRB(16, 16, 16, 12);
+  if (MediaQuery.sizeOf(context).width < 480) return const EdgeInsets.fromLTRB(16, 28, 16, 24);
+  return const EdgeInsets.fromLTRB(32, 28, 32, 24);
+}
 
 class ComputersPage extends StatelessWidget {
   const ComputersPage({super.key, required this.native, required this.tailnet, required this.claude, this.typing = false});
@@ -403,8 +408,11 @@ class ComputersPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              Text('Computers', style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-              const Spacer(),
+              // Never under the buttons beside it, however narrow the window.
+              Expanded(
+                child: Text('Computers', style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
               if (tailnet.running)
                 IconButton(
                   tooltip: 'Look again',
@@ -812,8 +820,9 @@ class _ConnectToState extends State<_ConnectTo> {
   Widget build(BuildContext context) {
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
+      // The words give way, not the «?»: it fell on the arrow in a narrow window (ΓΝΩΣΤΑ-BUG 142).
       title: const Row(children: [
-        Text('Connect by address'),
+        Flexible(child: Text('Connect by address', maxLines: 1, overflow: TextOverflow.ellipsis)),
         SizedBox(width: 4),
         HelpButton('without-the-agent', section: 'connect-by-address'),
       ]),

@@ -95,27 +95,28 @@ Download from [Releases](https://github.com/themechanic-dev/portlight/releases) 
 
 **The app**, where you sit:
 
-- **Linux** — `portlight_0.1.0_amd64.deb`:
+- **Linux** — `portlight_0.1.3_amd64.deb`:
 
   ```bash
-  sudo apt install ./portlight_0.1.0_amd64.deb
+  sudo apt install ./portlight_0.1.3_amd64.deb
   ```
 
-- **Windows** — run `Portlight-0.1.0-Setup.exe`. Windows may warn first ("Windows protected your PC"): choose
+  Or from the Snap Store: `sudo snap install portlight`. The agent is not there: take it from Releases, as below.
+- **Windows** — run `Portlight-0.1.3-Setup.exe`. Windows may warn first ("Windows protected your PC"): choose
   **More info**, then **Run anyway**.
-- **Android** — install `Portlight-0.1.0.apk` on your phone.
+- **Android** — install `Portlight-0.1.3.apk` on your phone.
 
 **The agent**, on each computer you want to reach:
 
-- **Linux** — `portlight-agent_0.1.0_amd64.deb`:
+- **Linux** — `portlight-agent_0.1.3_amd64.deb`:
 
   ```bash
-  sudo apt install ./portlight-agent_0.1.0_amd64.deb
+  sudo apt install ./portlight-agent_0.1.3_amd64.deb
   ```
 
   At its end it shows a sign-in link and its QR code: open the link, or scan the code with your phone, and sign in with
   your Tailscale account. `sudo portlight-agent sign-in` shows it again.
-- **Windows** — run `Portlight-Agent-0.1.0-Setup.exe`. At its end it opens the sign-in page.
+- **Windows** — run `Portlight-Agent-0.1.3-Setup.exe`. At its end it opens the sign-in page.
 
 Then open the app, press **Sign in**, and sign in with the same Tailscale account. The **Help** inside the app has every
 step, and a search.

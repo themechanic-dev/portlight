@@ -461,8 +461,13 @@ class _HelpWindowState extends State<_HelpWindow> {
           const SizedBox(width: 8),
         const SizedBox(width: 4),
         if (topic != null) ...[Icon(topic.icon, size: 22), const SizedBox(width: 10)],
+        // A phone: one line, as before. A window: as many as its width needs (a narrow one, ΓΝΩΣΤΑ-BUG 142:
+        // «Compu…» in 400 px).
         Expanded(
-          child: Text(topic?.title ?? 'Help', style: text.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
+          child: Text(topic?.title ?? 'Help',
+              style: text.titleLarge,
+              maxLines: widget.full ? 1 : null,
+              overflow: widget.full ? TextOverflow.ellipsis : null),
         ),
         if (topic != null)
           IconButton(tooltip: 'All topics', onPressed: () => _go(''), icon: const Icon(Icons.list)),
@@ -658,7 +663,8 @@ class _HelpTopicListState extends State<HelpTopicList> {
         ListTile(
           leading: Icon(t.icon, color: scheme.primary),
           title: Text(t.title),
-          subtitle: Text(snippet ?? t.about, maxLines: 2, overflow: TextOverflow.ellipsis),
+          // A topic's own line whole (in a narrow window it takes three); a search's piece of the text cut at two.
+          subtitle: snippet == null ? Text(t.about) : Text(snippet, maxLines: 2, overflow: TextOverflow.ellipsis),
           selected: t.id == widget.selected,
           selectedTileColor: scheme.secondaryContainer.withValues(alpha: 0.5),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

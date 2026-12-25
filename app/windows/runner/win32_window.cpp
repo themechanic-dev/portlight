@@ -39,6 +39,9 @@ constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme"
 // The number of Win32Window objects that currently exist.
 static int g_active_window_count = 0;
 
+// The window's narrowest inside, in logical pixels.
+constexpr int kMinWidth = 360;
+
 using EnableNonClientDpiScaling = BOOL __stdcall(HWND hwnd);
 
 // Scale helper to convert logical scaler values to physical using passed in
@@ -225,6 +228,21 @@ Win32Window::MessageHandler(HWND hwnd,
 
       return 0;
     }
+    // Never narrower than Portlight's pages fit (ΓΝΩΣΤΑ-BUG 142, 20/12/2026): 360 px of the window's inside,
+    // at its screen's scale, and its frame. The same on Linux (my_application.cc).
+    case WM_GETMINMAXINFO: {
+      auto info = reinterpret_cast<MINMAXINFO*>(lparam);
+      HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+      double scale_factor = FlutterDesktopGetDpiForMonitor(monitor) / 96.0;
+      LONG frame = 0;
+      RECT window_rect, client_rect;
+      if (GetWindowRect(hwnd, &window_rect) && GetClientRect(hwnd, &client_rect)) {
+        frame = (window_rect.right - window_rect.left) - (client_rect.right - client_rect.left);
+      }
+      info->ptMinTrackSize.x = Scale(kMinWidth, scale_factor) + frame;
+      return 0;
+    }
+
     case WM_SIZE: {
       RECT rect = GetClientArea();
       if (child_content_ != nullptr) {

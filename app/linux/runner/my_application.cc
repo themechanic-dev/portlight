@@ -12,6 +12,9 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+// The window's narrowest, in logical pixels.
+static constexpr int kMinWidth = 360;
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
@@ -80,6 +83,10 @@ static void my_application_activate(GApplication* application) {
   gdk_rgba_parse(&background_color, "#000000");
   fl_view_set_background_color(view, &background_color);
   gtk_widget_show(GTK_WIDGET(view));
+  // Never narrower than Portlight's pages fit (ΓΝΩΣΤΑ-BUG 142, 20/12/2026): at 334 px the «?» of Connect by
+  // address fell on its arrow, at 244 px words were cut. 360 px is still a phone's width, for Linux on phones.
+  // The same on Windows (win32_window.cpp).
+  gtk_widget_set_size_request(GTK_WIDGET(view), kMinWidth, -1);
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
 
   // Show the window when Flutter renders.
